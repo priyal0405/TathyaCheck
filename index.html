@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tathya Check</title>
+<meta name="description" content="Tathya Check is a WhatsApp bot that checks forwarded messages, photos and videos, and replies in your language.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf7f2; --surface: #ffffff; --ink: #1d2422; --muted: #5d6764; --line: #e6e0d6;
+  --brand: #0f6b55; --brand-soft: #e3f1ec; --accent: #d9822b;
+  --false: #c0392b; --true: #1e8a4c; --warn: #b7791f;
+  --chat-bg: #efe7dc; --bubble-in: #ffffff; --bubble-out: #d9f6c8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121716; --surface: #1a2120; --ink: #e9eeec; --muted: #9aa6a2; --line: #2a3331;
+    --brand: #4fc3a1; --brand-soft: #1c302a; --accent: #f0a356;
+    --false: #ef6f61; --true: #5fd08e; --warn: #e6b452;
+    --chat-bg: #0e1513; --bubble-in: #1f2a28; --bubble-out: #1f4a3a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121716; --surface: #1a2120; --ink: #e9eeec; --muted: #9aa6a2; --line: #2a3331;
+  --brand: #4fc3a1; --brand-soft: #1c302a; --accent: #f0a356;
+  --false: #ef6f61; --true: #5fd08e; --warn: #e6b452;
+  --chat-bg: #0e1513; --bubble-in: #1f2a28; --bubble-out: #1f4a3a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 Inter, "Noto Sans Devanagari", system-ui, sans-serif; }
+h1, h2, h3 { font-family: Fraunces, Georgia, serif; line-height: 1.2; margin: 0 0 .5em; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+h3 { font-size: 1.15rem; }
+p { margin: 0 0 1em; }
+a { color: var(--brand); }
+.hi { font-family: "Noto Sans Devanagari", Inter, sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+section { padding: 72px 0; border-top: 1px solid var(--line); }
+.kicker { color: var(--accent); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; margin-bottom: .6em; }
+.lede { color: var(--muted); font-size: 1.1rem; max-width: 640px; }
+
+/* nav */
+nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
+.logo { font-family: Fraunces, serif; font-weight: 700; font-size: 1.25rem; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+.logo span { color: var(--brand); }
+.links { margin-left: auto; display: flex; gap: 18px; }
+.links a { color: var(--muted); text-decoration: none; font-size: .92rem; }
+.links a:hover { color: var(--ink); }
+@media (max-width: 820px) { .links { display: none; } }
+
+/* hero */
+.hero { padding: 64px 0 80px; border-top: 0; }
+.hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+@media (max-width: 820px) { .hero .wrap { grid-template-columns: 1fr; } }
+.hero h1 { font-size: clamp(2.4rem, 6vw, 3.8rem); }
+.hero h1 .hi { color: var(--brand); display: block; font-size: .6em; margin-top: .2em; }
+.btn { display: inline-block; background: var(--brand); color: var(--surface); padding: 12px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--brand); border: 1.5px solid var(--brand); margin-left: 8px; }
+
+/* phone */
+.phone { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.12); max-width: 380px; margin: 0 auto; width: 100%; }
+.phone-top { display: flex; align-items: center; gap: 10px; padding: 8px 10px 12px; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: var(--surface); display: grid; place-items: center; font-weight: 700; }
+.phone-top small { display: block; color: var(--muted); font-size: .75rem; line-height: 1.2; }
+.chat { background: var(--chat-bg); border-radius: 18px; height: 440px; overflow: hidden; padding: 12px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+.bubble { max-width: 86%; padding: 8px 11px; border-radius: 12px; font-size: .86rem; line-height: 1.45; white-space: pre-line; box-shadow: 0 1px 1px rgba(0,0,0,.08); animation: pop .3s ease-out; }
+.bubble.in { background: var(--bubble-in); align-self: flex-start; border-top-left-radius: 3px; }
+.bubble.out { background: var(--bubble-out); align-self: flex-end; border-top-right-radius: 3px; }
+.bubble .fwd { display: block; color: var(--muted); font-style: italic; font-size: .75rem; }
+.bubble.typing { color: var(--muted); }
+.example-tag { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 8px; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* cards */
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 32px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+.card .icon { font-size: 1.6rem; margin-bottom: 8px; }
+.card p { color: var(--muted); margin: 0; font-size: .96rem; }
+
+/* steps */
+.steps { counter-reset: s; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 32px; }
+.step { position: relative; padding: 22px 22px 22px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; margin-bottom: 12px; }
+.step p { color: var(--muted); margin: 0; font-size: .96rem; }
+.verdicts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.chip { padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .92rem; }
+
+/* research */
+.stats { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 32px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+.stat b { display: block; font-family: Fraunces, serif; font-size: 2.4rem; color: var(--brand); line-height: 1.1; margin-bottom: 6px; }
+.stat p { margin: 0 0 10px; font-size: .96rem; }
+.stat a { font-size: .82rem; color: var(--muted); }
+.note { margin-top: 24px; color: var(--muted); font-size: .9rem; max-width: 760px; }
+
+/* privacy */
+.priv { display: grid; gap: 14px; margin-top: 28px; }
+.priv div { display: grid; grid-template-columns: 34px 1fr; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.priv p { margin: 0; color: var(--muted); font-size: .96rem; }
+.priv strong { color: var(--ink); display: block; }
+
+/* faq */
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 20px; margin-top: 12px; }
+summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--brand); font-size: 1.3rem; line-height: 1; transition: transform .2s; }
+details[open] summary::after { transform: rotate(45deg); }
+details p { color: var(--muted); padding-bottom: 6px; }
+
+footer { padding: 32px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s, transform .6s; }
+.reveal.show { opacity: 1; transform: none; }
+/* grey streaks behind everything */
+body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 0 22%, rgba(100,116,139,.18) 22% 23.2%, transparent 23.2% 100%),
+    linear-gradient(115deg, transparent 0 38%, rgba(100,116,139,.12) 38% 41%, transparent 41% 100%),
+    linear-gradient(115deg, transparent 0 57%, rgba(100,116,139,.16) 57% 57.8%, transparent 57.8% 100%),
+    linear-gradient(115deg, transparent 0 71%, rgba(100,116,139,.10) 71% 75%, transparent 75% 100%),
+    linear-gradient(115deg, transparent 0 88%, rgba(100,116,139,.14) 88% 89%, transparent 89% 100%);
+  filter: blur(3px); animation: streaks 24s ease-in-out infinite alternate; }
+@keyframes streaks { to { transform: translateX(10%); } }
+.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 0 30%, rgba(148,163,184,.13) 30% 31.5%, transparent 31.5% 100%),
+    linear-gradient(115deg, transparent 0 52%, rgba(148,163,184,.08) 52% 56%, transparent 56% 100%),
+    linear-gradient(115deg, transparent 0 78%, rgba(148,163,184,.11) 78% 79%, transparent 79% 100%);
+  filter: blur(2px); animation: streaks 30s ease-in-out infinite alternate; }
+.hero .btn { margin-top: 8px; }
+/* muted professional palette: navy, black, white, grey */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --ink: #0f172a; --muted: #5b6575; --line: #dfe4ea;
+  --brand: #1e3a8a; --brand-soft: #e6ebf5; --accent: #1e3a8a;
+  --false: #a43d3d; --true: #2f6f4f; --warn: #8a6a2a;
+  --chat-bg: #e9edf2; --bubble-in: #ffffff; --bubble-out: #dbe4f3;
+  --hero: #0b1220; --hero-ink: #f1f4f8; --hero-muted: #a3adbd;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0f17; --surface: #131a26; --ink: #e6e9ef; --muted: #8a94a6; --line: #222c3b;
+  --brand: #7d9bd8; --brand-soft: #1a2436; --accent: #7d9bd8;
+  --false: #d07a7a; --true: #7fb79a; --warn: #c9a96a;
+  --chat-bg: #0e141e; --bubble-in: #1a2230; --bubble-out: #22314d;
+  --hero: #070a10; --hero-ink: #f1f4f8; --hero-muted: #9aa4b5;
+} }
+:root[data-theme="dark"] {
+  --bg: #0b0f17; --surface: #131a26; --ink: #e6e9ef; --muted: #8a94a6; --line: #222c3b;
+  --brand: #7d9bd8; --brand-soft: #1a2436; --accent: #7d9bd8;
+  --false: #d07a7a; --true: #7fb79a; --warn: #c9a96a;
+  --chat-bg: #0e141e; --bubble-in: #1a2230; --bubble-out: #22314d;
+  --hero: #070a10; --hero-ink: #f1f4f8; --hero-muted: #9aa4b5;
+}
+.hero { position: relative; overflow: hidden; background: var(--hero); color: var(--hero-ink); }
+.hero .wrap { position: relative; z-index: 1; }
+.hero .lede { color: var(--hero-muted); }
+.hero h1 .hi { color: #9fb4e0; }
+.hero .kicker { color: #9fb4e0; }
+.hero .example-tag { color: var(--hero-muted); }
+.blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .25; animation: drift 20s ease-in-out infinite alternate; }
+.blob.b1 { width: 460px; height: 460px; background: #1e3a8a; top: -160px; left: -120px; }
+.blob.b2 { width: 380px; height: 380px; background: #334155; bottom: -160px; right: 8%; animation-delay: -7s; }
+.blob.b3 { display: none; }
+@keyframes drift { to { transform: translate(50px, 30px) scale(1.1); } }
+.btn { background: #ffffff; color: #0b1220; transition: transform .2s, background .2s; }
+.btn:hover { transform: translateY(-1px); background: #dbe4f3; }
+.btn.ghost { background: transparent; color: var(--hero-ink); border: 1.5px solid #475569; margin-left: 8px; }
+.btn.ghost:hover { background: rgba(255,255,255,.06); }
+nav { background: color-mix(in srgb, var(--hero) 92%, transparent); border-bottom-color: #1c2433; }
+.logo { color: #f1f4f8; }
+.logo span { color: #9fb4e0; }
+.links a { color: #a3adbd; }
+.links a:hover { color: #ffffff; }
+section:nth-of-type(even) { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+section:nth-of-type(even) :is(.card, .step, .stat, .priv div, details) { background: var(--bg); }
+.card, .step, .stat { transition: transform .25s, box-shadow .25s, border-color .25s; }
+.card:hover, .step:hover, .stat:hover { transform: translateY(-3px); border-color: var(--brand); box-shadow: 0 10px 24px rgba(15,23,42,.08); }
+.card .icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--brand-soft); font-size: 1.3rem; }
+.step::before { background: var(--brand); color: var(--surface); }
+.chip { font-weight: 500; }
+.chip.t { color: var(--true); } .chip.f { color: var(--false); } .chip.w { color: var(--warn); } .chip.u { color: var(--muted); }
+details[open] { border-color: var(--brand); }
+.phone { background: #131a26; border-color: #222c3b; color: #e6e9ef; box-shadow: 0 30px 70px rgba(0,0,0,.45); animation: float 7s ease-in-out infinite; }
+.phone .chat { background: #0e141e; }
+.phone .bubble.in { background: #1a2230; }
+.phone .bubble.out { background: #22314d; }
+.phone .bubble .fwd, .phone-top small { color: #8a94a6; }
+@keyframes float { 50% { transform: translateY(-6px); } }
+.avatar { background: #1e3a8a; color: #fff; }
+.dots span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: #8a94a6; animation: bounce 1s infinite; }
+.dots span:nth-child(2) { animation-delay: .15s; } .dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 50% { transform: translateY(-4px); opacity: .5; } }
+footer { background: var(--hero); color: var(--hero-muted); border-top-color: #1c2433; }
+footer a { color: #9fb4e0; }
+.lang { margin-left: 16px; font: 600 .88rem "Noto Sans Devanagari", Inter, sans-serif; color: #f1f4f8; background: transparent; border: 1.5px solid #475569; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.lang:hover { background: rgba(255,255,255,.08); }
+@media (max-width: 820px) { .lang { margin-left: auto; } }
+html[lang="hi"] body, html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3 { font-family: "Noto Sans Devanagari", Inter, sans-serif; }
+html[lang="hi"] .hide-hi { display: none; }
+/* "Spot the fake" notification quiz */
+.notif { position: fixed; top: 12px; left: 50%; z-index: 50; width: min(420px, calc(100% - 32px)); transform: translate(-50%, -140%); transition: transform .55s cubic-bezier(.2, 1.4, .4, 1); background: color-mix(in srgb, #1a2230 94%, transparent); color: #e6e9ef; border: 1px solid #2c3850; border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.45); backdrop-filter: blur(12px); }
+.notif.show { transform: translate(-50%, 0); }
+.notif-head { display: flex; align-items: center; gap: 10px; font-size: .78rem; color: #8a94a6; }
+.notif-head .app { width: 22px; height: 22px; border-radius: 6px; background: #2f6f4f; display: grid; place-items: center; font-size: .75rem; }
+.notif-head .x { margin-left: auto; background: none; border: 0; color: #8a94a6; font-size: 1.2rem; cursor: pointer; padding: 0 4px; }
+.notif-from { font-weight: 600; margin-top: 8px; cursor: pointer; }
+.notif-from small { color: #8a94a6; font-weight: 400; font-style: italic; margin-left: 6px; }
+.notif-msg { font-size: .95rem; line-height: 1.45; margin: 4px 0 12px; }
+.notif-q { font-size: .82rem; color: #a3adbd; margin-bottom: 8px; }
+.notif-btns { display: flex; gap: 8px; }
+.notif-btns button { flex: 1; padding: 9px; border-radius: 12px; border: 1.5px solid #475569; background: transparent; color: #e6e9ef; font: 600 .92rem Inter, "Noto Sans Devanagari", sans-serif; cursor: pointer; transition: transform .15s, background .2s; }
+.notif-btns button:hover { background: rgba(255,255,255,.08); transform: translateY(-1px); }
+.notif-ans { display: none; border-top: 1px solid #2c3850; margin-top: 4px; padding-top: 10px; font-size: .9rem; line-height: 1.5; animation: pop .35s ease-out; }
+.notif.done .notif-ans { display: block; }
+.notif.done .notif-btns, .notif.done .notif-q { display: none; }
+.notif-ans b { display: block; margin-bottom: 4px; }
+.notif-ans a { color: #9fb4e0; font-size: .82rem; }
+.notif-ans .next { margin-top: 10px; width: 100%; padding: 9px; border: 0; border-radius: 12px; background: #fff; color: #0b1220; font-weight: 600; cursor: pointer; }
+.notif.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translate(-52%, 0); } 75% { transform: translate(-48%, 0); } }
+/* scroll progress bar */
+#progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; background: #9fb4e0; transform-origin: 0 50%; transform: scaleX(0); z-index: 20; }
+@media (prefers-reduced-motion: reduce) { .notif { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .bubble, .blob, body::before, .hero::before, .grad, .phone, .dots span { animation: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<div class="notif" id="notif" role="dialog" aria-live="polite" aria-label="Spot the fake">
+  <div class="notif-head"><span class="app">💬</span><span data-hi="WhatsApp · अभी">WhatsApp · now</span><button class="x" id="notif-x" type="button" aria-label="Close">×</button></div>
+  <div class="notif-from" id="notif-from" title="Tap to change who sent it"></div>
+  <div class="notif-msg" id="notif-msg"></div>
+  <div class="notif-q" data-hi="आपको क्या लगता है?">What do you think?</div>
+  <div class="notif-btns"><button type="button" data-a="1" data-hi="✅ सच">✅ True</button><button type="button" data-a="0" data-hi="❌ झूठ">❌ False</button></div>
+  <div class="notif-ans" id="notif-ans"></div>
+</div>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top">🔎 Tathya<span>Check</span></a>
+    <div class="links">
+      <a href="#different" data-hi="क्या अलग है">Why it's different</a>
+      <a href="#how" data-hi="कैसे काम करता है">How it works</a>
+      <a href="#research" data-hi="मेरा शोध">My research</a>
+      <a href="#privacy" data-hi="निजता">Privacy</a>
+      <a href="#faq" data-hi="सवाल-जवाब">FAQ</a>
+      <a href="#about" data-hi="परिचय">About</a>
+    </div>
+    <button id="lang" class="lang" type="button" aria-pressed="false">हिंदी</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="wrap">
+    <div>
+      <div class="kicker" data-hi="WhatsApp फ़ैक्ट-चेक बॉट">WhatsApp fact-checking bot</div>
+      <h1 data-hi="तथ्य चेक <span class='hi'>Tathya Check</span>">Tathya Check <span class="hi">तथ्य चेक</span></h1>
+      <p class="lede" data-hi="किसी फ़ॉरवर्ड पर शक है? उसे WhatsApp पर Tathya Check को भेजें। एक मिनट से कम में आपको साफ़ फ़ैसला, उसके कारण, असली स्रोतों के लिंक, और एक विनम्र संदेश मिलता है जिसे आप भेजने वाले को लौटा सकते हैं।">Got a forward you're not sure about? Send it to Tathya Check on WhatsApp. In under a minute you get a clear verdict, the reasons, real source links, and a polite message you can send back to whoever shared it.</p>
+      <p class="lede hi hide-hi">कोई संदेश, फ़ोटो या वीडियो जिस पर शक हो, बस फ़ॉरवर्ड करें। जवाब आपकी अपनी भाषा में।</p>
+      <a class="btn" href="#how" data-hi="देखें कैसे काम करता है">See how it works</a><a class="btn ghost" href="#faq" data-hi="सवाल-जवाब">FAQ</a><a class="btn ghost" href="#" id="quiz-open" data-hi="🎯 झूठ पहचानें">🎯 Spot the fake</a>
+    </div>
+    <div>
+      <div class="phone" aria-label="Example chat with Tathya Check">
+        <div class="phone-top">
+          <div class="avatar">T</div>
+          <div><strong>Tathya Check</strong><small data-hi="आपके फ़ॉरवर्ड की जाँच करता है">fact-checks your forwards</small></div>
+        </div>
+        <div class="chat" id="chat"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="different">
+  <div class="wrap reveal">
+    <div class="kicker" data-hi="क्या अलग है">Why it's different</div>
+    <h2 data-hi="उन लोगों के लिए बना, जिन्हें सबसे ज़्यादा फ़ॉरवर्ड मिलते हैं">Built for the people who get the most forwards</h2>
+    <p class="lede" data-hi="ज़्यादातर फ़ैक्ट-चेक वेबसाइटों पर, अंग्रेज़ी में होते हैं, और उन्हें खुद ढूँढना पड़ता है। Tathya Check उसी चैट में काम करता है जो आप पहले से इस्तेमाल करते हैं।">Most fact-checks live on websites, in English, and you have to go looking for them. Tathya Check works inside the chat you already use.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">🗣️</div><h3 data-hi="आपकी भाषा में बात">Speaks your language</h3><p data-hi="हिंदी, अंग्रेज़ी या हिंग्लिश में लिखें, जवाब उसी तरह आएगा। कोई मेन्यू या भाषा सेटिंग नहीं।">Write in Hindi, English or Hinglish and the reply comes back the same way. There are no menus or language settings.</p></div>
+      <div class="card"><div class="icon">🔍</div><h3 data-hi="अपनी जाँच दिखाता है">Shows its work</h3><p data-hi="हर जाँच एक छोटे “मैंने कैसे जाँचा” नोट से शुरू होती है: दावा, क्या खोजा गया, और कौन सी साइटें पढ़ी गईं। आपको सिर्फ़ उसकी बात पर भरोसा नहीं करना पड़ता।">Every check starts with a short "how I checked this" note: the claim, what it searched for, and which sites it read. You don't just have to take its word.</p></div>
+      <div class="card"><div class="icon">🔗</div><h3 data-hi="असली स्रोतों के लिंक">Real source links</h3><p data-hi="लिंक उन्हीं Google Search नतीजों से आते हैं जिनका बॉट ने इस्तेमाल किया। AI उन्हें नहीं लिखता, इसलिए वे गढ़े नहीं जा सकते।">Links come from the actual Google Search results the bot used, not written by the AI, so they can't be made up.</p></div>
+      <div class="card"><div class="icon">💬</div><h3 data-hi="आगे भेजने के लिए विनम्र जवाब">A kind reply to forward</h3><p data-hi="यह एक प्यारा, विनम्र संदेश लिखता है जिसे आप अफ़वाह भेजने वाले को भेज सकते हैं, साथ में PIB Fact Check देखने का सुझाव। किसी को शर्मिंदगी नहीं होती।">It writes a warm, polite message you can send to the person who shared the rumour, suggesting they check PIB Fact Check. Nobody gets embarrassed.</p></div>
+      <div class="card"><div class="icon">🖼️</div><h3 data-hi="फ़ोटो और वीडियो भी">Photos and videos too</h3><p data-hi="यह तस्वीरें और छोटे वीडियो भी जाँचता है, और एडिटिंग, AI से बनी सामग्री, या पुरानी तस्वीरों के गलत संदर्भ में इस्तेमाल के संकेत ढूँढता है।">It checks images and short clips, and looks for signs of editing, AI generation, or old media reused out of context.</p></div>
+      <div class="card"><div class="icon">🛡️</div><h3 data-hi="सिर्फ़ फ़ैक्ट-चेक">Only fact-checks</h3><p data-hi="यह दूसरे सवालों को विनम्रता से मना कर देता है और फ़ॉरवर्ड संदेशों में छिपे निर्देशों को नज़रअंदाज़ करता है।">It politely turns away unrelated questions and ignores instructions hidden inside forwarded messages.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap reveal">
+    <div class="kicker" data-hi="कैसे काम करता है">How it works</div>
+    <h2 data-hi="फ़ॉरवर्ड करें, और जवाब पाएँ">Forward it, and get an answer back</h2>
+    <div class="steps">
+      <div class="step"><h3 data-hi="संदेश फ़ॉरवर्ड करें">Forward the message</h3><p data-hi="जिस टेक्स्ट, फ़ोटो या छोटे वीडियो पर शक हो, उसे Tathya Check को भेजें। “hi” लिखने पर स्वागत संदेश आता है।">Send Tathya Check any text, photo or short video you're not sure about. Saying "hi" brings up a welcome message.</p></div>
+      <div class="step"><h3 data-hi="यह वेब पर खोजता है">It searches the web</h3><p data-hi="Google का AI मॉडल Gemini मुख्य दावा पहचानता है और उसे समाचार साइटों और आधिकारिक स्रोतों के Google Search नतीजों से मिलाता है।">Gemini, Google's AI model, picks out the main claim and checks it against Google Search results from news sites and official sources.</p></div>
+      <div class="step"><h3 data-hi="आप देखते हैं कि कैसे जाँचा गया">You see how it checked</h3><p data-hi="पहले एक छोटा ब्योरा आता है: दावा, की गई खोजें, और पढ़ी गई साइटें।">First comes a short trail: the claim, the searches it ran, and the sites it read.</p></div>
+      <div class="step"><h3 data-hi="आपको फ़ैसला मिलता है">You get the verdict</h3><p data-hi="फिर जवाब: फ़ैसला, दो-तीन कारण, स्रोतों के लिंक, और आगे भेजने लायक संदेश। उस संदेश को छोटा या ज़्यादा औपचारिक करने को कहें, तो यह उसे दोबारा लिख देगा।">Then the answer: a verdict, two or three reasons, source links, and a message you can forward. Ask it to make that message shorter or more formal and it will rewrite it.</p></div>
+    </div>
+    <div class="verdicts">
+      <span class="chip t" data-hi="✅ शायद सच">✅ Likely true</span>
+      <span class="chip f" data-hi="❌ शायद गलत">❌ Likely false</span>
+      <span class="chip w" data-hi="⚠️ भ्रामक">⚠️ Misleading</span>
+      <span class="chip u" data-hi="❓ जाँच नहीं हो सकी">❓ Can't verify</span>
+    </div>
+    <p class="note" data-hi="अगर खोज में कुछ भरोसेमंद नहीं मिलता, तो बॉट अंदाज़ा लगाने की बजाय “जाँच नहीं हो सकी” कहता है।">If the search finds nothing reliable, the bot says "Can't verify" instead of guessing.</p>
+  </div>
+</section>
+
+<section id="research">
+  <div class="wrap reveal">
+    <div class="kicker" data-hi="मेरा शोध">My research</div>
+    <h2 data-hi="भारत को इसकी ज़रूरत क्यों है, और WhatsApp पर ही क्यों">Why India needs this, and why on WhatsApp</h2>
+    <p class="lede" data-hi="बहुत से भारतीय WhatsApp से ख़बरें पाते हैं, और यहीं अफ़वाहें सबसे तेज़ फैलती हैं। अध्ययन बताते हैं कि बुज़ुर्ग उपयोगकर्ता सबसे ज़्यादा जोखिम में हैं।">WhatsApp is where many Indians get their news, and also where rumours spread fastest. Studies suggest older users are among the most exposed.</p>
+    <div class="stats">
+      <div class="stat"><b>56%</b><p data-hi="भारतीय उत्तरदाता ख़बरों के लिए WhatsApp इस्तेमाल करते हैं, YouTube (58%) के बाद दूसरे नंबर पर।">of Indian respondents use WhatsApp for news, second only to YouTube (58%).</p><a href="https://www.newslaundry.com/2026/06/18/58-news-from-youtube-56-via-whatsapp-reuters-report-on-indias-news-consumption-habits" target="_blank" rel="noopener">Reuters Institute Digital News Report 2026, via Newslaundry</a></div>
+      <div class="stat"><b>#1</b><p data-hi="34 जोखिमों में गलत सूचना और दुष्प्रचार को भारत का सबसे बड़ा अल्पकालिक जोखिम माना गया।">Misinformation and disinformation was ranked India's top short-term risk among 34 risks.</p><a href="https://scroll.in/latest/1062008/misinformation-poses-highest-risk-to-india-in-next-two-years-says-world-economic-forum-report" target="_blank" rel="noopener">World Economic Forum, Global Risks Report 2024, via Scroll</a></div>
+      <div class="stat"><b>65+</b><p data-hi="पुणे के 1,137 WhatsApp उपयोगकर्ताओं के सर्वे में 65 साल से ज़्यादा उम्र के लोग गलत सूचना के प्रति सबसे संवेदनशील पाए गए।">In a survey of 1,137 WhatsApp users in Pune, people over 65 were the most vulnerable to misinformation.</p><a href="https://publichealth.jmir.org/2021/1/e19858" target="_blank" rel="noopener">JMIR Public Health and Surveillance, 2021</a></div>
+      <div class="stat"><b data-hi="5 चैट">5 chats</b><p data-hi="2018 में WhatsApp ने भारत में फ़ॉरवर्डिंग को 5 चैट तक सीमित किया, जब बच्चा-चोरी की वायरल अफ़वाहों को भीड़ द्वारा हत्याओं से जोड़ा गया।">WhatsApp limited forwarding in India to 5 chats in 2018, after viral child-kidnapping rumours were linked to mob killings.</p><a href="https://www.npr.org/2018/07/18/629731693/fake-news-turns-deadly-in-india" target="_blank" rel="noopener">NPR, July 2018</a></div>
+    </div>
+    <p class="note" data-hi="इन आँकड़ों के बारे में: Reuters का सर्वे एक ऑनलाइन नमूना है और Reuters Institute के अपने अनुसार पूरे भारत का प्रतिनिधित्व नहीं करता। पुणे का अध्ययन COVID-19 के दौरान सुविधा-आधारित नमूने पर हुआ। इसलिए इन्हें पक्के राष्ट्रीय आँकड़े नहीं, मज़बूत संकेत मानें। फ़ॉरवर्डिंग की सीमा अफ़वाहों को धीमा करती है, पर यह नहीं बताती कि संदेश सच है या नहीं। Tathya Check यही कमी पूरी करता है।">About these numbers: the Reuters survey is an online sample and, by the Reuters Institute's own note, not representative of all of India. The Pune study used a convenience sample during COVID-19. So read these as strong signals, not exact national figures. Limits on forwarding slow rumours down, but they don't tell anyone whether a message is true. That's the gap Tathya Check fills.</p>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap reveal">
+    <div class="kicker" data-hi="निजता">Privacy</div>
+    <h2 data-hi="आप जो भेजते हैं, उसका क्या होता है">What happens to what you send</h2>
+    <p class="lede" data-hi="तसल्ली से बेहतर है साफ़ बात। यहाँ बताया गया है कि बॉट आज असल में क्या करता है।">I'd rather be clear than reassuring. Here is exactly what the bot does today.</p>
+    <div class="priv">
+      <div><span>🗄️</span><p data-hi="<strong>कोई डेटाबेस नहीं</strong>बॉट आपके संदेश किसी डेटाबेस या डिस्क पर सेव नहीं करता। यह सिर्फ़ आपका पिछला संदेश और उसका जवाब मेमोरी में रखता है, ताकि आप आगे भेजने वाला संदेश दोबारा लिखवा सकें। बॉट रीस्टार्ट होते ही यह मिट जाता है।"><strong>No database</strong>The bot does not save your messages to a database or to disk. It only remembers your last message and its reply, in memory, so you can ask it to rewrite the forward message. That is wiped whenever the bot restarts.</p></div>
+      <div><span>🖼️</span><p data-hi="<strong>फ़ोटो और वीडियो रखे नहीं जाते</strong>जाँच के लिए मीडिया सिर्फ़ मेमोरी में डाउनलोड होता है, कभी डिस्क पर नहीं लिखा जाता।"><strong>Photos and videos aren't kept</strong>Media is downloaded into memory for the check and never written to disk.</p></div>
+      <div><span>🤖</span><p data-hi="<strong>Google का Gemini सामग्री पढ़ता है</strong>दावे की जाँच के लिए संदेश, फ़ोटो या वीडियो Google Search के साथ Google के Gemini API को भेजा जाता है। पेड API इस्तेमाल होता है। पेड इस्तेमाल की <a href='https://ai.google.dev/gemini-api/terms' target='_blank' rel='noopener'>Google की शर्तों</a> के अनुसार, Google इसे अपने प्रोडक्ट सुधारने में इस्तेमाल नहीं करता, पर दुरुपयोग पकड़ने के लिए कुछ समय तक लॉग रखता है।"><strong>Google's Gemini reads the content</strong>To check a claim, the message, photo or video is sent to Google's Gemini API with Google Search. I use the paid API. Under <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">Google's terms</a> for paid use, Google does not use it to improve its products, but it keeps logs for a limited time to detect abuse.</p></div>
+      <div><span>💬</span><p data-hi="<strong>संदेश Meta पहुँचाता है</strong>बॉट Meta के WhatsApp Cloud API पर चलता है, इसलिए बॉट को भेजे आपके संदेश Meta के सर्वरों से होकर जाते हैं। आपका फ़ोन नंबर सिर्फ़ आपको जवाब भेजने के लिए इस्तेमाल होता है।"><strong>Meta delivers the messages</strong>The bot runs on Meta's WhatsApp Cloud API, so your messages to the bot go through Meta's servers. Your phone number is used only to send you the reply.</p></div>
+      <div><span>⚠️</span><p data-hi="<strong>कृपया निजी जानकारी न भेजें</strong>OTP, बैंक की जानकारी, पासवर्ड या पहचान नंबर कभी फ़ॉरवर्ड न करें। अगर कोई संदेश ये माँगता है, तो वह लगभग पक्का धोखा है।"><strong>Please don't send private details</strong>Never forward OTPs, bank details, passwords or ID numbers. If a message asks for those, it is very likely a scam.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap reveal">
+    <div class="kicker" data-hi="सवाल-जवाब">FAQ</div>
+    <h2 data-hi="आम सवाल">Common questions</h2>
+    <details><summary data-hi="क्या यह मुफ़्त है?">Is it free?</summary><p data-hi="हाँ, उपयोगकर्ताओं के लिए। यह PragyaAI 2026 के लिए बना डेमो है, और AI व खोज का खर्च मेरी ओर से है।">Yes, for users. It is a demo built for PragyaAI 2026, and I pay for the AI and search calls.</p></details>
+    <details><summary data-hi="यह कौन सी भाषाएँ समझता है?">Which languages does it understand?</summary><p data-hi="यह हिंदी, अंग्रेज़ी और हिंग्लिश (अंग्रेज़ी अक्षरों में लिखी हिंदी) में जवाब देता है। आप जिस भाषा में लिखें, उसी में जवाब आता है।">It replies in Hindi, English and Hinglish (Hindi written in English letters). It replies in whichever one you wrote in.</p></details>
+    <details><summary data-hi="क्या-क्या भेजा जा सकता है?">What can I send?</summary><p data-hi="टेक्स्ट संदेश, फ़ोटो, और छोटे वीडियो (लगभग एक मिनट से कम)। वॉइस नोट और डॉक्यूमेंट अभी काम नहीं करते।">Text messages, photos, and short videos (under about a minute). Voice notes and documents are not supported yet.</p></details>
+    <details><summary data-hi="क्या यह गलत हो सकता है?">Can it be wrong?</summary><p data-hi="हाँ। यह एक AI टूल है, और ख़बरें तेज़ी से बदलती हैं। इसीलिए यह दिखाता है कि कैसे जाँचा, स्रोतों के लिंक देता है, और पक्का न होने पर “जाँच नहीं हो सकी” कहता है। ज़रूरी बातों के लिए <a href='https://pib.gov.in/factcheck.aspx' target='_blank' rel='noopener'>PIB Fact Check</a> भी देखें।">Yes. It is an AI tool, and news changes quickly. That is why it shows how it checked and gives source links, and why it says "Can't verify" when it isn't sure. For anything important, also check <a href="https://pib.gov.in/factcheck.aspx" target="_blank" rel="noopener">PIB Fact Check</a>.</p></details>
+    <details><summary data-hi="क्या यह दूसरे सवालों के जवाब देगा?">Will it answer other questions?</summary><p data-hi="नहीं। यह सिर्फ़ फ़ॉरवर्ड संदेश, फ़ोटो और वीडियो जाँचता है, और बाकी सब के लिए विनम्रता से यही बता देता है।">No. It only checks forwarded messages, photos and videos, and it politely says so for anything else.</p></details>
+    <details><summary data-hi="इसका इस्तेमाल कैसे शुरू करें?">How do I start using it?</summary><p data-hi="अभी यह WhatsApp के एक टेस्ट नंबर पर चलता है, जो सिर्फ़ जोड़े गए नंबरों पर ही संदेश भेज सकता है। आज़माना हो तो मुझे <a href='mailto:priyaljain831@gmail.com'>priyaljain831@gmail.com</a> पर ईमेल करें।">Right now it runs on a WhatsApp test number, which can only message numbers I've added. If you'd like to try it, email me at <a href="mailto:priyaljain831@gmail.com">priyaljain831@gmail.com</a>.</p></details>
+    <details><summary data-hi="क्या यह मेरी चैट सेव करता है?">Does it store my chats?</summary><p data-hi="नहीं। आपके संदेशों का ठीक-ठीक क्या होता है, यह <a href='#privacy'>निजता</a> वाले हिस्से में देखें।">No. See the <a href="#privacy">Privacy</a> section for exactly what happens to your messages.</p></details>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap reveal">
+    <div class="kicker" data-hi="परिचय">About</div>
+    <h2 data-hi="Tathya Check के बारे में">About Tathya Check</h2>
+    <p class="lede" data-hi="<span class='hi'>तथ्य</span> का मतलब है “fact”। मैं प्रियल जैन हूँ, और मैंने Tathya Check को PragyaAI 2026 के लिए बनाया, ताकि बुज़ुर्ग WhatsApp उपयोगकर्ता बिना ऐप छोड़े अफ़वाह और असली ख़बर में फ़र्क कर सकें।"><span class="hi">तथ्य</span> (tathya) means "fact" in Hindi. I'm Priyal Jain, and I built Tathya Check for PragyaAI 2026 to help older WhatsApp users tell rumours from real news without leaving the app they already use.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">🎯</div><h3 data-hi="मेरा लक्ष्य">My goal</h3><p data-hi="किसी फ़ॉरवर्ड को जाँचना उतना ही आसान बनाना जितना उसे फ़ॉरवर्ड करना, और लोगों को अफ़वाहों का विनम्रता से जवाब देने में मदद करना।">Make checking a forward as easy as forwarding it, and help people push back on rumours kindly.</p></div>
+      <div class="card"><div class="icon">🧰</div><h3 data-hi="किससे बना">Built with</h3><p data-hi="Meta का WhatsApp Cloud API, Google Search के साथ Google Gemini, और एक छोटा Python (Flask) सर्वर। VS Code में Claude Code की मदद से लिखा गया।">Meta's WhatsApp Cloud API, Google Gemini with Google Search grounding, and a small Python (Flask) server. Written in VS Code using Claude Code.</p></div>
+      <div class="card"><div class="icon">👤</div><h3 data-hi="किसने बनाया">Built by</h3><p data-hi="प्रियल जैन, PragyaAI 2026 के लिए।">Priyal Jain, for PragyaAI 2026.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" data-hi="Tathya Check, प्रियल जैन द्वारा PragyaAI 2026 के लिए बनाया गया। फ़ैसले AI की मदद से होते हैं और गलत हो सकते हैं; ज़रूरी दावों की जाँच हमेशा PIB Fact Check जैसे आधिकारिक स्रोतों से करें। संपर्क: <a href='mailto:priyaljain831@gmail.com'>priyaljain831@gmail.com</a>">Tathya Check, built by Priyal Jain for PragyaAI 2026. Verdicts are AI-assisted and can be wrong; always check important claims with official sources such as PIB Fact Check. Contact: <a href="mailto:priyaljain831@gmail.com">priyaljain831@gmail.com</a></div>
+</footer>
+
+<script>
+// Example chats that play in the phone mockup, one after another.
+const chats = [
+  [
+    ["out", "UNESCO has declared Jana Gana Mana the best national anthem in the world! Forward to every Indian 🇮🇳", true],
+    ["in", "Checking… 🔎"],
+    ["in", "🔍 *How I checked this*\n• Claim: UNESCO named Jana Gana Mana the world's best anthem\n• Searched news and fact-check sites: UNESCO has no such award\n• This rumour has been debunked several times"],
+    ["in", "❌ *Likely false*\n• UNESCO does not rank national anthems\n• No official UNESCO announcement exists\n\n📤 Message you can forward:\n\"Thank you for sharing! I checked and this one isn't true. PIB Fact Check is a good place to confirm such news 🙏\""]
+  ],
+  [
+    ["out", "Garam paani mein namak daal ke peene se virus khatam ho jaata hai, sabko batao", true],
+    ["in", "Checking… 🔎"],
+    ["in", "❌ *Shayad galat*\n• Doctors aur health agencies kehte hain namak ka paani virus ko khatam nahi karta\n• Gargle se gala aaram paa sakta hai, par yeh ilaaj nahi hai\n\n📤 Forward karne ke liye message:\n\"Aapne share kiya, shukriya! Maine check kiya, yeh sahi nahi hai. PIB Fact Check pe ek baar dekh lijiye 🙏\""]
+  ],
+  [
+    ["out", "सरकार सभी को 3 महीने का मुफ्त रिचार्ज दे रही है, अभी इस लिंक पर क्लिक करें", true],
+    ["in", "Checking… 🔎"],
+    ["in", "❌ *शायद गलत*\n• ऐसी किसी सरकारी योजना की कोई आधिकारिक जानकारी नहीं मिली\n• ऐसे लिंक अक्सर धोखाधड़ी के लिए होते हैं, क्लिक न करें\n\n📤 फ़ॉरवर्ड करने के लिए संदेश:\n\"भेजने के लिए धन्यवाद! यह संदेश सही नहीं लगता। PIB Fact Check पर ज़रूर देखें 🙏\""]
+  ],
+  [
+    ["out", "Can you write my homework essay?"],
+    ["in", "Sorry, I only check forwarded messages, photos and videos. Forward me anything you're not sure about 🙏"]
+  ]
+];
+
+const box = document.getElementById("chat");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+
+function bubble([side, text, forwarded]) {
+  const b = document.createElement("div");
+  b.className = "bubble " + side;
+  if (forwarded) b.innerHTML = '<span class="fwd">↪ Forwarded</span>';
+  // WhatsApp-style *bold*
+  const html = text.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c])).replace(/\*(.+?)\*/g, "<b>$1</b>");
+  b.insertAdjacentHTML("beforeend", html);
+  box.appendChild(b);
+}
+
+async function play() {
+  for (let i = 0; ; i = (i + 1) % chats.length) {
+    box.innerHTML = "";
+    for (const msg of chats[i]) {
+      if (msg[0] === "in" && !reduce) {
+        // Show "typing" dots before each bot reply.
+        const t = document.createElement("div");
+        t.className = "bubble in dots";
+        t.innerHTML = "<span></span><span></span><span></span>";
+        box.appendChild(t);
+        await wait(1100);
+        t.remove();
+      } else {
+        await wait(500);
+      }
+      bubble(msg);
+    }
+    await wait(5000);
+    if (reduce) break;
+  }
+}
+play();
+
+// Hindi / English switch: each [data-hi] element swaps its text.
+const langBtn = document.getElementById("lang");
+function setLang(hi) {
+  document.documentElement.lang = hi ? "hi" : "en";
+  document.querySelectorAll("[data-hi]").forEach(el => {
+    if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
+    el.innerHTML = hi ? el.dataset.hi : el.dataset.en;
+  });
+  langBtn.textContent = hi ? "English" : "हिंदी";
+  langBtn.setAttribute("aria-pressed", hi);
+  try { localStorage.setItem("lang", hi ? "hi" : "en"); } catch (e) {}
+}
+langBtn.addEventListener("click", () => setLang(document.documentElement.lang !== "hi"));
+try { if (localStorage.getItem("lang") === "hi") setLang(true); } catch (e) {}
+
+// "Spot the fake": a WhatsApp-style notification drops from the top with a rumour to judge.
+// Edit SENDERS to change who the messages come from.
+const SENDERS = [["Naniji", "नानीजी"], ["Mausiji", "मौसीजी"], ["Chachaji", "चाचाजी"], ["Bua ji", "बुआजी"], ["Family Group", "फ़ैमिली ग्रुप"]];
+const RUMOURS = [
+  { truth: false,
+    en: "₹500 notes banned from 1st Jan 2027! Get them changed in a bank ASAP!! 🚨",
+    hi: "1 जनवरी 2027 से ₹500 के नोट बंद! जल्दी से बैंक में बदलवा लें!! 🚨",
+    why: ["RBI has announced no such ban. The government's PIB Fact Check has called earlier ₹500 ban rumours (like one about March 2026) fake, and ₹500 notes are still legal tender.",
+          "RBI ने ऐसी कोई घोषणा नहीं की है। सरकार की PIB Fact Check ने पहले की ₹500 नोट बंदी वाली अफ़वाहों (जैसे मार्च 2026 वाली) को फ़र्ज़ी बताया है, और ₹500 के नोट अब भी मान्य हैं।"],
+    src: ["AIR News, Jan 2026", "https://www.newsonair.gov.in/government-debunks-claim-on-discontinuation-of-%e2%82%b9500-notes"] },
+  { truth: true,
+    en: "RBI took ₹2000 notes out of circulation, but they are still legal tender. You can exchange them at RBI offices.",
+    hi: "RBI ने ₹2000 के नोट चलन से वापस ले लिए हैं, पर वे अब भी मान्य हैं। इन्हें RBI दफ़्तरों में बदला जा सकता है।",
+    why: ["True. RBI withdrew ₹2000 notes in May 2023. Its May 2026 update says they remain legal tender and can be exchanged at its 19 issue offices.",
+          "सच। RBI ने मई 2023 में ₹2000 के नोट वापस लिए। उसके मई 2026 के अपडेट के अनुसार वे अब भी मान्य हैं और उसके 19 दफ़्तरों में बदले जा सकते हैं।"],
+    src: ["RBI press release, May 2026", "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62669"] },
+  { truth: false,
+    en: "UNESCO has declared Jana Gana Mana the best national anthem in the world! Forward to every Indian 🇮🇳",
+    hi: "UNESCO ने जन गण मन को दुनिया का सबसे अच्छा राष्ट्रगान घोषित किया! हर भारतीय को भेजें 🇮🇳",
+    why: ["UNESCO does not rank national anthems, and there is no such announcement from UNESCO. This rumour has been going around for years.",
+          "UNESCO राष्ट्रगानों की रैंकिंग नहीं करता, और उसकी ऐसी कोई घोषणा नहीं है। यह अफ़वाह सालों से घूम रही है।"],
+    src: ["check claims like this at PIB Fact Check", "https://pib.gov.in/factcheck.aspx"] },
+  { truth: true,
+    en: "In India, WhatsApp limits forwarding a message to 5 chats at a time, to slow down rumours.",
+    hi: "भारत में WhatsApp एक बार में किसी संदेश को सिर्फ़ 5 चैट तक फ़ॉरवर्ड करने देता है, ताकि अफ़वाहें धीमी हों।",
+    why: ["True. WhatsApp set this limit in India in 2018, after viral rumours were linked to mob violence.",
+          "सच। WhatsApp ने 2018 में भारत में यह सीमा लगाई, जब वायरल अफ़वाहों को भीड़ की हिंसा से जोड़ा गया।"],
+    src: ["NPR, July 2018", "https://www.npr.org/2018/07/18/629731693/fake-news-turns-deadly-in-india"] },
+  { truth: false,
+    en: "Free laptops for all students under the National Student Laptop Scheme 2026! Register on this link fast 💻",
+    hi: "नेशनल स्टूडेंट लैपटॉप योजना 2026 में सभी छात्रों को मुफ़्त लैपटॉप! जल्दी इस लिंक पर रजिस्टर करें 💻",
+    why: ["PIB Fact Check called this message fake. The government is not running any such scheme, and links like this are often used to steal personal details.",
+          "PIB Fact Check ने इस संदेश को फ़र्ज़ी बताया है। सरकार ऐसी कोई योजना नहीं चला रही, और ऐसे लिंक अक्सर निजी जानकारी चुराने के लिए होते हैं।"],
+    src: ["AIR News, June 2026", "https://newsonair.gov.in/government-debunks-fake-whatsapp-message-claiming-free-laptops-under-national-student-laptop-scheme/"] },
+  { truth: true,
+    en: "All ₹10 coins are valid, whatever their design. Shops and banks must accept them.",
+    hi: "₹10 के सभी सिक्के मान्य हैं, डिज़ाइन चाहे जो हो। दुकानों और बैंकों को इन्हें लेना चाहिए।",
+    why: ["True. RBI says the ₹10 coin has been issued in 14 designs and all of them are legal tender. It has told banks to accept them at all branches.",
+          "सच। RBI के अनुसार ₹10 का सिक्का 14 डिज़ाइनों में जारी हुआ है और सभी मान्य हैं। उसने बैंकों को सभी शाखाओं में इन्हें लेने को कहा है।"],
+    src: ["RBI press release", "https://website.rbi.org.in/web/rbi/-/press-releases/rbi-reiterates-legal-tender-status-of-%E2%82%B9-10-coins-of-different-designs-42887"] },
+  { truth: false,
+    en: "New communication rules from tomorrow: all calls will be recorded and WhatsApp will show 3 blue ticks when the government reads your message ⚠️",
+    hi: "कल से नए संचार नियम: सभी कॉल रिकॉर्ड होंगी और सरकार के संदेश पढ़ने पर WhatsApp पर 3 नीले टिक दिखेंगे ⚠️",
+    why: ["PIB Fact Check has called this message fake several times. No such rules have been made or proposed.",
+          "PIB Fact Check ने इस संदेश को कई बार फ़र्ज़ी बताया है। ऐसे कोई नियम न बने हैं, न प्रस्तावित हैं।"],
+    src: ["Free Press Journal", "https://www.freepressjournal.in/india/pib-fact-check-viral-claim-that-government-will-monitor-social-media-phone-calls-under-new-communication-rules-is-fake"] },
+  { truth: false,
+    en: "The new ₹2000 note has a nano GPS chip, so the government can track hidden cash 📡",
+    hi: "₹2000 के नए नोट में नैनो GPS चिप है, जिससे सरकार छिपा हुआ कैश ढूँढ सकती है 📡",
+    why: ["RBI rejected this in 2016, and the Finance Minister called it baseless. A note cannot carry a working GPS tracker.",
+          "RBI ने 2016 में इसे खारिज किया, और वित्त मंत्री ने इसे बेबुनियाद बताया। नोट में काम करने वाला GPS ट्रैकर नहीं हो सकता।"],
+    src: ["The News Minute, 2016", "https://www.thenewsminute.com/news/rbi-rubbishes-rumours-gps-tracking-chip-rs-2000-note-52652"] },
+  { truth: true,
+    en: "If you lose money to an online fraud, call 1930 right away to report it.",
+    hi: "अगर ऑनलाइन धोखे में पैसे गए हैं, तो तुरंत 1930 पर कॉल करके रिपोर्ट करें।",
+    why: ["True. 1930 is the national cyber crime helpline for financial fraud. Calling quickly gives the best chance to stop the money. You can also report at cybercrime.gov.in.",
+          "सच। 1930 वित्तीय धोखाधड़ी के लिए राष्ट्रीय साइबर क्राइम हेल्पलाइन है। जल्दी कॉल करने से पैसा रोकने की सबसे अच्छी संभावना होती है। cybercrime.gov.in पर भी रिपोर्ट कर सकते हैं।"],
+    src: ["Kerala Police", "https://ps.keralapolice.gov.in/ernakulamruralcyber-ps/notifications/National-Cyber-Crime-Reporting-Helpline-No-1930-3338"] },
+  { truth: true,
+    en: "You can send a suspicious government-related message to PIB Fact Check on WhatsApp at +91 8799711259 for free.",
+    hi: "सरकार से जुड़ा कोई संदिग्ध संदेश आप PIB Fact Check को WhatsApp पर +91 8799711259 पर मुफ़्त भेज सकते हैं।",
+    why: ["True. PIB Fact Check lists this WhatsApp number, does not charge a fee, and checks claims about the Government of India.",
+          "सच। PIB Fact Check यही WhatsApp नंबर देता है, कोई फ़ीस नहीं लेता, और भारत सरकार से जुड़े दावों की जाँच करता है।"],
+    src: ["PIB Fact Check Unit", "https://pib.gov.in/aboutfactchecke.aspx"] }
+];
+const notif = document.getElementById("notif"), nFrom = document.getElementById("notif-from"),
+      nMsg = document.getElementById("notif-msg"), nAns = document.getElementById("notif-ans");
+let qi = 0, si = 0, score = 0, answered = 0, picked = null;
+const isHi = () => document.documentElement.lang === "hi";
+
+function renderQuiz() {
+  const r = RUMOURS[qi], h = isHi() ? 1 : 0;
+  nFrom.innerHTML = SENDERS[si][h] + `<small>${h ? "↪ कई बार फ़ॉरवर्ड किया गया" : "↪ Forwarded many times"}</small>`;
+  nMsg.textContent = h ? r.hi : r.en;
+  notif.classList.toggle("done", picked !== null);
+  if (picked === null) return;
+  const right = picked === r.truth;
+  const verdict = r.truth ? (h ? "✅ यह सच है" : "✅ This one is true") : (h ? "❌ यह झूठ है" : "❌ This one is false");
+  const last = qi === RUMOURS.length - 1;
+  nAns.innerHTML = `<b>${right ? (h ? "🎉 सही जवाब!" : "🎉 You got it!") : (h ? "🤔 इस बार नहीं" : "🤔 Not this time")} ${verdict}</b>${r.why[h]}<br>` +
+    `<a href="${r.src[1]}" target="_blank" rel="noopener">${h ? "स्रोत" : "Source"}: ${r.src[0]}</a>` +
+    `<div style="margin-top:8px;color:#a3adbd;font-size:.82rem">${h ? "स्कोर" : "Score"}: ${score}/${answered}${last ? (h ? " · ऐसा कुछ मिले तो Tathya Check को फ़ॉरवर्ड करें" : " · Got one like this? Forward it to Tathya Check") : ""}</div>` +
+    `<button class="next" type="button">${last ? (h ? "फिर से खेलें" : "Play again") : (h ? "अगला संदेश →" : "Next message →")}</button>`;
+}
+
+function showQuiz() { renderQuiz(); notif.classList.add("show"); }
+
+notif.querySelectorAll(".notif-btns button").forEach(b => b.addEventListener("click", () => {
+  picked = b.dataset.a === "1"; answered++;
+  if (picked === RUMOURS[qi].truth) score++;
+  else if (!reduce) { notif.classList.add("shake"); setTimeout(() => notif.classList.remove("shake"), 400); }
+  renderQuiz();
+}));
+nAns.addEventListener("click", e => {
+  if (!e.target.classList.contains("next")) return;
+  if (qi === RUMOURS.length - 1) { score = answered = 0; }
+  qi = (qi + 1) % RUMOURS.length; si = (si + 1) % SENDERS.length; picked = null;
+  // Slide up, swap the message, slide back down like a new notification.
+  notif.classList.remove("show");
+  setTimeout(showQuiz, reduce ? 0 : 450);
+});
+nFrom.addEventListener("click", () => { si = (si + 1) % SENDERS.length; renderQuiz(); });
+document.getElementById("notif-x").addEventListener("click", () => notif.classList.remove("show"));
+document.getElementById("quiz-open").addEventListener("click", e => { e.preventDefault(); showQuiz(); });
+langBtn.addEventListener("click", renderQuiz);
+setTimeout(showQuiz, 2500);
+
+// Thin bar at the top that fills as you scroll.
+const bar = document.getElementById("progress");
+addEventListener("scroll", () => {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+}, { passive: true });
+
+// Count stat numbers up from 0 when they first appear.
+function countUp(el) {
+  const m = el.textContent.match(/^(\D*)(\d+)(.*)$/);
+  if (!m || reduce) return;
+  const [, pre, num, post] = m, end = +num, start = performance.now();
+  const step = now => {
+    const p = Math.min((now - start) / 1200, 1);
+    el.textContent = pre + Math.round(end * (1 - Math.pow(1 - p, 3))) + post;
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// Fade sections in as they scroll into view.
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("show"); e.target.querySelectorAll(".stat b").forEach(countUp); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+</script>
+</body>
+</html>
