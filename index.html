@@ -169,8 +169,15 @@ footer { padding: 32px 0 48px; border-top: 1px solid var(--line); color: var(--m
 @keyframes drift { to { transform: translate(50px, 30px) scale(1.1); } }
 .btn { background: #ffffff; color: #0b1220; transition: transform .2s, background .2s; }
 .btn:hover { transform: translateY(-1px); background: #dbe4f3; }
-.btn.ghost { background: transparent; color: var(--hero-ink); border: 1.5px solid #475569; margin-left: 8px; }
-.btn.ghost:hover { background: rgba(255,255,255,.06); }
+.btn.ghost { background: #0f1726; color: var(--hero-ink); border: 1.5px solid #475569; margin-left: 0; }
+.btn.ghost:hover { background: #1a2436; }
+/* hero buttons: real spacing, wrap cleanly on small screens */
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.hero .cta .btn { margin: 0; }
+/* background cards: fade out behind the content column so they never sit under text */
+.field { -webkit-mask-image: linear-gradient(90deg, #000 0, rgba(0,0,0,.12) 18%, rgba(0,0,0,.12) 82%, #000 100%); mask-image: linear-gradient(90deg, #000 0, rgba(0,0,0,.12) 18%, rgba(0,0,0,.12) 82%, #000 100%); }
+.hero .field { -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.1) 0, rgba(0,0,0,.1) 55%, #000 100%); mask-image: linear-gradient(90deg, rgba(0,0,0,.1) 0, rgba(0,0,0,.1) 55%, #000 100%); }
+@media (max-width: 820px) { .field, .hero .field { -webkit-mask-image: none; mask-image: none; opacity: .18; } }
 nav { background: color-mix(in srgb, var(--hero) 92%, transparent); border-bottom-color: #1c2433; }
 .logo { color: #f1f4f8; }
 .logo span { color: #9fb4e0; }
@@ -264,7 +271,7 @@ html[lang="hi"] .hide-hi { display: none; }
       <h1 data-hi="तथ्य चेक <span class='hi'>Tathya Check</span>">Tathya Check <span class="hi">तथ्य चेक</span></h1>
       <p class="lede" data-hi="किसी फ़ॉरवर्ड पर शक है? उसे WhatsApp पर Tathya Check को भेजें। एक मिनट से कम में आपको साफ़ फ़ैसला, उसके कारण, असली स्रोतों के लिंक, और एक विनम्र संदेश मिलता है जिसे आप भेजने वाले को लौटा सकते हैं।">Got a forward you're not sure about? Send it to Tathya Check on WhatsApp. In under a minute you get a clear verdict, the reasons, real source links, and a polite message you can send back to whoever shared it.</p>
       <p class="lede hi hide-hi">कोई संदेश, फ़ोटो या वीडियो जिस पर शक हो, बस फ़ॉरवर्ड करें। जवाब आपकी अपनी भाषा में।</p>
-      <a class="btn" href="#how" data-hi="देखें कैसे काम करता है">See how it works</a><a class="btn ghost" href="#faq" data-hi="सवाल-जवाब">FAQ</a><a class="btn ghost" href="#" id="quiz-open" data-hi="🎯 झूठ पहचानें">🎯 Spot the fake</a>
+      <div class="cta"><a class="btn" href="#how" data-hi="देखें कैसे काम करता है">See how it works</a><a class="btn ghost" href="#faq" data-hi="सवाल-जवाब">FAQ</a><a class="btn ghost" href="#" id="quiz-open" data-hi="🎯 झूठ पहचानें">🎯 Spot the fake</a></div>
     </div>
     <div>
       <div class="phone" aria-label="Example chat with Tathya Check">
